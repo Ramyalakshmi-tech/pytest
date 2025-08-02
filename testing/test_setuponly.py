@@ -292,3 +292,19 @@ def test_setup_show_with_KeyboardInterrupt_in_test(testdir):
         ]
     )
     assert result.ret == ExitCode.INTERRUPTED
+
+def test_setup_show_bytes_param(testdir):
+    """Verify that bytes parameter is shown without BytesWarning using repr."""
+    p = testdir.makepyfile(
+        """
+        import pytest
+
+        @pytest.mark.parametrize('data', [b'Hello World'])
+        def test_data(data):
+            pass
+        """
+    )
+    result = testdir.runpytest("--setup-show", p)
+    # Should display the bytes parameter using repr, e.g., [b'Hello World']
+    result.stdout.fnmatch_lines(["*SETUP    F data[b'Hello World']*"])
+    assert result.ret == 0
