@@ -292,3 +292,20 @@ def test_setup_show_with_KeyboardInterrupt_in_test(testdir):
         ]
     )
     assert result.ret == ExitCode.INTERRUPTED
+
+
+def test_setup_show_bytes_param(testdir):
+    testdir.monkeypatch.setenv("PYTHONWARNINGS", "error::BytesWarning")
+    testdir.monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    p = testdir.makepyfile(
+        """
+        import pytest
+
+        @pytest.mark.parametrize('data', [b'Hello World'])
+        def test_data(data):
+            pass
+        """
+    )
+    result = testdir.runpytest("--setup-show", "--assert=plain", p)
+    assert result.ret == 0
+    result.stdout.fnmatch_lines(["*SETUP    F data*b'Hello World'*"])
