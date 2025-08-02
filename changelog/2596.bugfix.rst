@@ -1,0 +1,1 @@
+Fixed exception serialization in xdist to properly include the exception chain (nested exceptions) when using ``raise ... from ...`` or exception context.
