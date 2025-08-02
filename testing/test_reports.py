@@ -126,6 +126,56 @@ class TestReportSerialization:
             assert isinstance(rep_entries[i], ReprEntryNative)
             assert rep_entries[i].lines == a_entries[i].lines
 
+    def test_chained_exception_serialization_with_from(self, testdir):
+        testdir.makepyfile(
+            """
+            def test_func():
+                try:
+                    try:
+                        raise ValueError(11)
+                    except Exception as e1:
+                        raise ValueError(12) from e1
+                except Exception as e2:
+                    raise ValueError(13) from e2
+        """
+        )
+        reprec = testdir.inline_run()
+        reports = reprec.getreports("pytest_runtest_logreport")
+        rep = reports[1]
+        original = rep.longreprtext
+        data = rep._to_json()
+        newrep = TestReport._from_json(data)
+        text = newrep.longreprtext
+        assert "ValueError: 11" in text
+        assert "ValueError: 12" in text
+        assert "ValueError: 13" in text
+        assert "direct cause" in text
+        assert text == original
+
+    def test_chained_exception_serialization_without_from(self, testdir):
+        testdir.makepyfile(
+            """
+            def test_func():
+                try:
+                    try:
+                        raise ValueError(21)
+                    except Exception:
+                        raise ValueError(22)
+                except Exception:
+                    raise ValueError(23)
+        """
+        )
+        reprec = testdir.inline_run()
+        reports = reprec.getreports("pytest_runtest_logreport")
+        rep = reports[1]
+        data = rep._to_json()
+        newrep = TestReport._from_json(data)
+        text = newrep.longreprtext
+        assert "ValueError: 21" in text
+        assert "ValueError: 22" in text
+        assert "ValueError: 23" in text
+        assert "During handling of the above exception" in text
+
     def test_itemreport_outcomes(self, testdir):
         """
         This test came originally from test_remote.py in xdist (ca03269).
