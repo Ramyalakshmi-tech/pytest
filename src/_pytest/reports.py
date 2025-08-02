@@ -186,7 +186,8 @@ class BaseReport:
 
         d = self.__dict__.copy()
         if hasattr(self.longrepr, "toterminal"):
-            if hasattr(self.longrepr, "reprtraceback") and hasattr(
+            # Handle chained exceptions specially: preserve full chain via string repr
+            if not hasattr(self.longrepr, "chain") and hasattr(self.longrepr, "reprtraceback") and hasattr(
                 self.longrepr, "reprcrash"
             ):
                 d["longrepr"] = disassembled_report(self)
